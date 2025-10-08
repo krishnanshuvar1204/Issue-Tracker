@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Issue Tracker</title>
+    <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .app {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            color: #2c3e50;
+        }
+
+        .task-form {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 30px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+
+        .form-group input, .form-group textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .form-group textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+
+        button {
+            background-color: #3498db;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background-color: #2980b9;
+        }
+
+        .task-columns {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .task-column {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            padding: 15px;
+        }
+
+        .column-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            text-align: center;
+            padding: 10px;
+            border-radius: 4px;
+        }
+
+        .todo .column-header { background-color: #f39c12; color: white; }
+        .in-progress .column-header { background-color: #3498db; color: white; }
+        .done .column-header { background-color: #27ae60; color: white; }
+
+        .task-card {
+            background: #f9f9f9;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 15px;
+            margin-bottom: 10px;
+        }
+
+        .task-card h3 {
+            margin-bottom: 8px;
+            color: #2c3e50;
+        }
+
+        .task-card p {
+            color: #666;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 5px;
+            justify-content: flex-end;
+        }
+
+        .status-btn {
+            padding: 5px 10px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .todo-btn { background-color: #f39c12; color: white; }
+        .in-progress-btn { background-color: #3498db; color: white; }
+        .done-btn { background-color: #27ae60; color: white; }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Task Form Component
+        const TaskForm = ({ addTask }) => {
+            const [title, setTitle] = useState('');
+            const [description, setDescription] = useState('');
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (title.trim() && description.trim()) {
+                    addTask({
+                        id: Date.now().toString(),
+                        title: title.trim(),
+                        description: description.trim(),
+                        status: 'todo'
+                    });
+                    setTitle('');
+                    setDescription('');
+                }
+            };
+
+            return (
+                <form className="task-form" onSubmit={handleSubmit}>
+                    <h2>Add New Task</h2>
+                    <div className="form-group">
+                        <label htmlFor="title">Title:</label>
+                        <input
+                            type="text"
+                            id="title"
+                            value={title}
+                            onChange={(e) => setTitle(e.target.value)}
+                            placeholder="Enter task title"
+                            required
+                        />
+                    </div>
+                    <div className="form-group">
+                        <label htmlFor="description">Description:</label>
+                        <textarea
+                            id="description"
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            placeholder="Enter task description"
+                            required
+                        />
+                    </div>
+                    <button type="submit">Add Task</button>
+                </form>
+            );
+        };
+
+        // Task Card Component
+        const TaskCard = ({ task, updateTaskStatus }) => {
+            const handleStatusUpdate = (newStatus) => {
+                updateTaskStatus(task.id, newStatus);
+            };
+
+            return (
+                <div className="task-card">
+                    <h3>{task.title}</h3>
+                    <p>{task.description}</p>
+                    <div className="task-actions">
+                        {task.status !== 'todo' && (
+                            <button
+                                className="status-btn todo-btn"
+                                onClick={() => handleStatusUpdate('todo')}
+                            >
+                                Todo
+                            </button>
+                        )}
+                        {task.status !== 'in-progress' && (
+                            <button
+                                className="status-btn in-progress-btn"
+                                onClick={() => handleStatusUpdate('in-progress')}
+                            >
+                                In Progress
+                            </button>
+                        )}
+                        {task.status !== 'done' && (
+                            <button
+                                className="status-btn done-btn"
+                                onClick={() => handleStatusUpdate('done')}
+                            >
+                                Done
+                            </button>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        // Task Column Component
+        const TaskColumn = ({ title, status, tasks, updateTaskStatus }) => {
+            const filteredTasks = tasks.filter(task => task.status === status);
+
+            return (
+                <div className={`task-column ${status}`}>
+                    <div className="column-header">
+                        {title} ({filteredTasks.length})
+                    </div>
+                    <div>
+                        {filteredTasks.map((task) => (
+                            <TaskCard
+                                key={task.id}
+                                task={task}
+                                updateTaskStatus={updateTaskStatus}
+                            />
+                        ))}
+                    </div>
+                </div>
+            );
+        };
+
+        // Main App Component
+        const App = () => {
+            const [tasks, setTasks] = useState([]);
+
+            // Load tasks from localStorage on component mount
+            useEffect(() => {
+                const savedTasks = localStorage.getItem('issueTrackerTasks');
+                if (savedTasks) {
+                    setTasks(JSON.parse(savedTasks));
+                }
+            }, []);
+
+            // Save tasks to localStorage whenever tasks change
+            useEffect(() => {
+                localStorage.setItem('issueTrackerTasks', JSON.stringify(tasks));
+            }, [tasks]);
+
+            const addTask = (newTask) => {
+                setTasks(prevTasks => [...prevTasks, newTask]);
+            };
+
+            const updateTaskStatus = (taskId, newStatus) => {
+                setTasks(prevTasks =>
+                    prevTasks.map(task =>
+                        task.id === taskId ? { ...task, status: newStatus } : task
+                    )
+                );
+            };
+
+            return (
+                <div className="app">
+                    <h1>Smart Issue Tracker</h1>
+                    <TaskForm addTask={addTask} />
+                    <div className="task-columns">
+                        <TaskColumn
+                            title="To Do"
+                            status="todo"
+                            tasks={tasks}
+                            updateTaskStatus={updateTaskStatus}
+                        />
+                        <TaskColumn
+                            title="In Progress"
+                            status="in-progress"
+                            tasks={tasks}
+                            updateTaskStatus={updateTaskStatus}
+                        />
+                        <TaskColumn
+                            title="Done"
+                            status="done"
+                            tasks={tasks}
+                            updateTaskStatus={updateTaskStatus}
+                        />
+                    </div>
+                </div>
+            );
+        };
+
+        // Render the App
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
